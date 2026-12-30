@@ -70,7 +70,7 @@ To install a local build, use `app/build/outputs/apk/debug/app-debug.apk`. Gradl
 
 <h3><a name="license"></a><img src=".github/assets/h-license.en.svg" alt="License" width="100%"></h3>
 
-No license has been specified for the source code.
+The source code is available under the [MIT License](LICENSE).
 
 ---
 

@@ -68,7 +68,7 @@
 
 <h3><a name="license"></a><img src=".github/assets/h-license.svg" alt="Лицензия" width="100%"></h3>
 
-Лицензия кода пока не указана.
+Код распространяется по [лицензии MIT](LICENSE).
 
 ---
 

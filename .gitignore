@@ -6,6 +6,7 @@
 !/assets/
 !/README.md
 !/README.en.md
+!/LICENSE
 !/RELEASE_NOTES.md
 !/build.gradle.kts
 !/gradle.properties
