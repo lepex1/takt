@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Official Android 14+ Material You dynamic dark roles -->
+    <color name="app_window_background">@android:color/system_surface_dark</color>
+    <color name="widget_surface">@android:color/system_surface_container_lowest_dark</color>
+    <color name="widget_panel">@android:color/system_surface_container_dark</color>
+    <color name="widget_capsule">@android:color/system_surface_container_high_dark</color>
+    <color name="widget_on_surface">@android:color/system_on_surface_dark</color>
+    <color name="widget_on_surface_variant">@android:color/system_on_surface_variant_dark</color>
+    <color name="widget_primary">@android:color/system_primary_dark</color>
+    <color name="widget_primary_container">@android:color/system_primary_container_dark</color>
+    <color name="widget_on_primary_container">@android:color/system_on_primary_container_dark</color>
+    <color name="widget_secondary_container">@android:color/system_secondary_container_dark</color>
+    <color name="widget_on_secondary_container">@android:color/system_on_secondary_container_dark</color>
+    <color name="widget_tertiary">@android:color/system_tertiary_dark</color>
+    <color name="widget_tertiary_container">@android:color/system_tertiary_container_dark</color>
+    <color name="widget_on_tertiary_container">@android:color/system_on_tertiary_container_dark</color>
+    <color name="widget_outline_variant">@android:color/system_outline_variant_dark</color>
+    <color name="widget_ring_track">@android:color/system_outline_variant_dark</color>
+    <color name="widget_accent_container">@android:color/system_primary_container_dark</color>
+    <color name="widget_on_accent_container">@android:color/system_on_primary_container_dark</color>
+    <color name="widget_active_chip_bg">@android:color/system_primary_container_dark</color>
+    <color name="widget_on_active_chip">@android:color/system_on_primary_container_dark</color>
+    <color name="widget_chip_bg">@android:color/system_surface_container_highest_dark</color>
+    <color name="widget_chip_text">@android:color/system_on_surface_variant_dark</color>
+    <color name="widget_tutor_chip_bg">@android:color/system_tertiary_container_dark</color>
+    <color name="widget_on_tutor_chip">@android:color/system_on_tertiary_container_dark</color>
+</resources>

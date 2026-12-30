@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "activeProfileId": "demo",
+  "profiles": [
+    {
+      "id": "demo",
+      "name": "Пример",
+      "days": [
+        {
+          "dayOfWeek": 1,
+          "lessons": [
+            {"id": "demo-1", "subject": "Математика", "short": "Матем.", "start": "08:45", "end": "09:30"},
+            {"id": "demo-2", "subject": "Литература", "short": "Лит-ра", "start": "09:45", "end": "10:30"}
+          ]
+        },
+        {
+          "dayOfWeek": 3,
+          "lessons": [
+            {"id": "demo-3", "subject": "История", "short": "История", "start": "10:00", "end": "10:45"},
+            {"id": "demo-4", "subject": "Английский", "short": "Англ.", "start": "17:15", "end": "18:00", "tutor": true}
+          ]
+        },
+        {
+          "dayOfWeek": 5,
+          "lessons": [
+            {"id": "demo-5", "subject": "Биология", "short": "Биол.", "start": "09:15", "end": "10:00"},
+            {"id": "demo-6", "subject": "Информатика", "short": "Информ.", "start": "10:20", "end": "11:05"}
+          ]
+        }
+      ]
+    }
+  ]
+}

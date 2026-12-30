@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Такт</string>
+    <string name="widget_desc">Расписание</string>
+    <string name="widget_today_name">Такт: Сегодня</string>
+    <string name="widget_next_name">Такт: Следующий урок</string>
+    <string name="widget_day_name">Такт: День недели</string>
+    <string name="widget_day_config_label">День недели</string>
+    <string name="widget_week_name">Такт: Вся неделя</string>
+    <string name="invalid_schedule">Это не файл расписания «Такт»</string>
+    <string name="widget_add_hint">Добавить: долгое нажатие на рабочем столе → «Виджеты» → «Такт».</string>
+    <string name="widget_today_description">Расписание на сегодняшний день</string>
+    <string name="widget_next_description">Ближайший урок или текущее занятие</string>
+    <string name="widget_day_description">День недели: по умолчанию сегодня, меняется автоматически</string>
+    <string name="widget_week_description">Вся неделя списком</string>
+</resources>

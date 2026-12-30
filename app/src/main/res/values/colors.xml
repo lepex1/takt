@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Baseline Material 3 light fallback (Android 11 and lower) -->
+    <color name="app_window_background">#FEF7FF</color>
+    <color name="widget_surface">#FEF7FF</color>
+    <color name="widget_panel">#F3EDF7</color>
+    <color name="widget_capsule">#E8E0EC</color>
+    <color name="widget_on_surface">#1D1B20</color>
+    <color name="widget_on_surface_variant">#49454F</color>
+    <color name="widget_primary">#6750A4</color>
+    <color name="widget_primary_container">#EADDFF</color>
+    <color name="widget_on_primary_container">#21005D</color>
+    <color name="widget_secondary_container">#E8DEF8</color>
+    <color name="widget_on_secondary_container">#1D192B</color>
+    <color name="widget_tertiary">#7D5260</color>
+    <color name="widget_tertiary_container">#FFD8E4</color>
+    <color name="widget_on_tertiary_container">#31111D</color>
+    <color name="widget_outline_variant">#CAC4D0</color>
+    <color name="widget_ring_track">#C4BDD0</color>
+    <color name="widget_accent_container">#EADDFF</color>
+    <color name="widget_on_accent_container">#21005D</color>
+    <color name="widget_active_chip_bg">#EADDFF</color>
+    <color name="widget_on_active_chip">#21005D</color>
+    <color name="widget_chip_bg">#E6E0E9</color>
+    <color name="widget_chip_text">#49454F</color>
+    <color name="widget_tutor_chip_bg">#FFD8E4</color>
+    <color name="widget_on_tutor_chip">#31111D</color>
+</resources>
