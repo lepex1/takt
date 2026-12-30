@@ -31,11 +31,18 @@ Takt shows what's on now, how much time is left, and what comes next. It stores 
 
 <h3><a name="screenshot"></a><img src=".github/assets/h-screenshot.en.svg" alt="Screenshot" width="100%"></h3>
 
-<p align="center">
-  <img src="assets/screenshots/widgets.png" alt="The widget list in the Russian interface, showing all four widgets and their descriptions" width="100%">
-  <br>
-  <img src=".github/assets/shot-home.en.svg" alt="Widgets (Russian UI)" width="240">
-</p>
+Screenshots show the Russian interface with sample data.
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="assets/screenshots/schedule.png" alt="Wednesday's schedule with a lesson, a tutoring session, and a countdown" width="100%"><br><b>Schedule</b></td>
+    <td align="center" width="50%"><img src="assets/screenshots/lesson-editor.png" alt="New lesson form with subject, time, and room fields" width="100%"><br><b>Lesson editor</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="assets/screenshots/profiles.png" alt="Profile menu with options to create, rename, and duplicate profiles" width="100%"><br><b>Profiles</b></td>
+    <td align="center" width="50%"><img src="assets/screenshots/widgets.png" alt="A widget preview and a list of the four available widgets" width="100%"><br><img src=".github/assets/shot-home.en.svg" alt="Widgets (Russian UI)" width="240"></td>
+  </tr>
+</table>
 
 <h3><a name="run"></a><img src=".github/assets/h-run.en.svg" alt="Run locally" width="100%"></h3>
 

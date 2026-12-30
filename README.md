@@ -31,11 +31,16 @@
 
 <h3><a name="screenshot"></a><img src=".github/assets/h-screenshot.svg" alt="Скриншот" width="100%"></h3>
 
-<p align="center">
-  <img src="assets/screenshots/widgets.png" alt="Раздел приложения со списком четырёх виджетов и краткими описаниями" width="100%">
-  <br>
-  <img src=".github/assets/shot-home.svg" alt="Доступные виджеты" width="240">
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="assets/screenshots/schedule.png" alt="Расписание на среду: урок, репетитор и время до следующего занятия" width="100%"><br><b>Расписание</b></td>
+    <td align="center" width="50%"><img src="assets/screenshots/lesson-editor.png" alt="Форма нового занятия с полями предмета, времени и кабинета" width="100%"><br><b>Редактор занятия</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="assets/screenshots/profiles.png" alt="Меню профилей с командами создания, переименования и дублирования" width="100%"><br><b>Профили</b></td>
+    <td align="center" width="50%"><img src="assets/screenshots/widgets.png" alt="Предпросмотр виджета и список четырёх вариантов" width="100%"><br><img src=".github/assets/shot-home.svg" alt="Доступные виджеты" width="240"></td>
+  </tr>
+</table>
 
 <h3><a name="run"></a><img src=".github/assets/h-run.svg" alt="Запуск локально" width="100%"></h3>
 
