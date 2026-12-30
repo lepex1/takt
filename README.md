@@ -18,8 +18,11 @@
 | Параметр | Значение |
 |---|---|
 | Платформа | Android 8.0 и новее |
+| Релиз | [Такт 2.10](https://github.com/lepex1/takt/releases/tag/v2.10) · [Скачать подписанный APK](https://github.com/lepex1/takt/releases/download/v2.10/Takt-2.10.apk) |
 | Идентификатор приложения | `app.takt` |
 | Стек | Kotlin, Jetpack Compose, Material 3 |
+
+Откройте скачанный `Takt-2.10.apk` на Android. Если у вас уже стоит отладочная сборка Такта, сначала экспортируйте расписание в JSON, затем удалите отладочную сборку. После установки импортируйте расписание.
 
 <h3><a name="inside"></a><img src=".github/assets/h-inside.svg" alt="Что внутри" width="100%"></h3>
 
@@ -30,8 +33,6 @@
 - На рабочем столе доступны «Сегодня», «Следующий урок», «День недели» и «Вся неделя». Виджет дня можно закрепить или оставить в автоматическом режиме.
 
 <h3><a name="screenshot"></a><img src=".github/assets/h-screenshot.svg" alt="Скриншот" width="100%"></h3>
-
-Нажмите на скриншот, чтобы открыть его в полном размере.
 
 <p align="center">
   <a href="assets/screenshots/schedule.png"><img src="assets/screenshots/schedule.png" alt="Расписание на среду: урок, репетитор и время до следующего занятия" width="48%"></a>
@@ -58,7 +59,7 @@
 | Отладочная сборка | `./gradlew :app:assembleDebug` | `.\gradlew.bat :app:assembleDebug` |
 | Релизная сборка и статический анализ | `./gradlew :app:assembleRelease :app:lintRelease` | `.\gradlew.bat :app:assembleRelease :app:lintRelease` |
 
-Для локальной установки используйте `app/build/outputs/apk/debug/app-debug.apk`. Релизный APK собирается без подписи; порядок подписи описан в [заметках о релизе](RELEASE_NOTES.md).
+Для локальной установки используйте `app/build/outputs/apk/debug/app-debug.apk`. Gradle собирает релизный APK без подписи. Инструкция по подписи своей сборки есть в [заметках о релизе](RELEASE_NOTES.md).
 
 <h3><a name="thanks"></a><img src=".github/assets/h-thanks.svg" alt="Благодарности" width="100%"></h3>
 

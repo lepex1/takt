@@ -18,8 +18,11 @@ Takt shows what's on now, how much time is left, and what comes next. It stores 
 | Setting | Value |
 |---|---|
 | Platform | Android 8.0 and later |
+| Release | [Takt 2.10](https://github.com/lepex1/takt/releases/tag/v2.10) · [Download the signed APK](https://github.com/lepex1/takt/releases/download/v2.10/Takt-2.10.apk) |
 | App ID | `app.takt` |
 | Stack | Kotlin, Jetpack Compose, Material 3 |
+
+Open the downloaded `Takt-2.10.apk` on Android. If you already have a debug build of Takt installed, export your schedule as JSON before uninstalling it. Import your schedule after installing the release.
 
 <h3><a name="inside"></a><img src=".github/assets/h-inside.en.svg" alt="What is inside" width="100%"></h3>
 
@@ -31,7 +34,7 @@ Takt shows what's on now, how much time is left, and what comes next. It stores 
 
 <h3><a name="screenshot"></a><img src=".github/assets/h-screenshot.en.svg" alt="Screenshot" width="100%"></h3>
 
-Screenshots show the Russian interface with sample data. Select any image to open it at full size.
+Screenshots show the Russian interface with sample data.
 
 <p align="center">
   <a href="assets/screenshots/schedule.png"><img src="assets/screenshots/schedule.png" alt="Wednesday's schedule with a lesson, a tutoring session, and a countdown" width="48%"></a>
@@ -58,7 +61,7 @@ Install JDK 17, Android SDK Platform 35, and Android SDK Build-Tools. Set `ANDRO
 | Debug build | `./gradlew :app:assembleDebug` | `.\gradlew.bat :app:assembleDebug` |
 | Release build and lint | `./gradlew :app:assembleRelease :app:lintRelease` | `.\gradlew.bat :app:assembleRelease :app:lintRelease` |
 
-To install a local build, use `app/build/outputs/apk/debug/app-debug.apk`. The release APK is unsigned; see the [release notes](RELEASE_NOTES.md) for signing instructions.
+To install a local build, use `app/build/outputs/apk/debug/app-debug.apk`. Gradle builds an unsigned release APK. See the [release notes](RELEASE_NOTES.md) for instructions on signing your own build.
 
 <h3><a name="thanks"></a><img src=".github/assets/h-thanks.en.svg" alt="Thanks" width="100%"></h3>
 
