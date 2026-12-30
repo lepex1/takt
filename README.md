@@ -31,16 +31,23 @@
 
 <h3><a name="screenshot"></a><img src=".github/assets/h-screenshot.svg" alt="Скриншот" width="100%"></h3>
 
-<table>
-  <tr>
-    <td align="center" width="50%"><img src="assets/screenshots/schedule.png" alt="Расписание на среду: урок, репетитор и время до следующего занятия" width="100%"><br><b>Расписание</b></td>
-    <td align="center" width="50%"><img src="assets/screenshots/lesson-editor.png" alt="Форма нового занятия с полями предмета, времени и кабинета" width="100%"><br><b>Редактор занятия</b></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><img src="assets/screenshots/profiles.png" alt="Меню профилей с командами создания, переименования и дублирования" width="100%"><br><b>Профили</b></td>
-    <td align="center" width="50%"><img src="assets/screenshots/widgets.png" alt="Предпросмотр виджета и список четырёх вариантов" width="100%"><br><img src=".github/assets/shot-home.svg" alt="Доступные виджеты" width="240"></td>
-  </tr>
-</table>
+Нажмите на скриншот, чтобы открыть его в полном размере.
+
+<p align="center">
+  <a href="assets/screenshots/schedule.png"><img src="assets/screenshots/schedule.png" alt="Расписание на среду: урок, репетитор и время до следующего занятия" width="48%"></a>
+  <a href="assets/screenshots/lesson-editor.png"><img src="assets/screenshots/lesson-editor.png" alt="Форма нового занятия с полями предмета, времени и кабинета" width="48%"></a>
+  <br>
+  <img src=".github/assets/shot-schedule.svg" alt="Расписание" width="48%">
+  <img src=".github/assets/shot-lesson-editor.svg" alt="Редактор занятия" width="48%">
+</p>
+
+<p align="center">
+  <a href="assets/screenshots/profiles.png"><img src="assets/screenshots/profiles.png" alt="Меню профилей с командами создания, переименования и дублирования" width="48%"></a>
+  <a href="assets/screenshots/widgets.png"><img src="assets/screenshots/widgets.png" alt="Предпросмотр виджета и список четырёх вариантов" width="48%"></a>
+  <br>
+  <img src=".github/assets/shot-profiles.svg" alt="Профили" width="48%">
+  <img src=".github/assets/shot-home.svg" alt="Доступные виджеты" width="48%">
+</p>
 
 <h3><a name="run"></a><img src=".github/assets/h-run.svg" alt="Запуск локально" width="100%"></h3>
 

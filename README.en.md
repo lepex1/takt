@@ -31,18 +31,23 @@ Takt shows what's on now, how much time is left, and what comes next. It stores 
 
 <h3><a name="screenshot"></a><img src=".github/assets/h-screenshot.en.svg" alt="Screenshot" width="100%"></h3>
 
-Screenshots show the Russian interface with sample data.
+Screenshots show the Russian interface with sample data. Select any image to open it at full size.
 
-<table>
-  <tr>
-    <td align="center" width="50%"><img src="assets/screenshots/schedule.png" alt="Wednesday's schedule with a lesson, a tutoring session, and a countdown" width="100%"><br><b>Schedule</b></td>
-    <td align="center" width="50%"><img src="assets/screenshots/lesson-editor.png" alt="New lesson form with subject, time, and room fields" width="100%"><br><b>Lesson editor</b></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><img src="assets/screenshots/profiles.png" alt="Profile menu with options to create, rename, and duplicate profiles" width="100%"><br><b>Profiles</b></td>
-    <td align="center" width="50%"><img src="assets/screenshots/widgets.png" alt="A widget preview and a list of the four available widgets" width="100%"><br><img src=".github/assets/shot-home.en.svg" alt="Widgets (Russian UI)" width="240"></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="assets/screenshots/schedule.png"><img src="assets/screenshots/schedule.png" alt="Wednesday's schedule with a lesson, a tutoring session, and a countdown" width="48%"></a>
+  <a href="assets/screenshots/lesson-editor.png"><img src="assets/screenshots/lesson-editor.png" alt="New lesson form with subject, time, and room fields" width="48%"></a>
+  <br>
+  <img src=".github/assets/shot-schedule.en.svg" alt="Schedule" width="48%">
+  <img src=".github/assets/shot-lesson-editor.en.svg" alt="Lesson editor" width="48%">
+</p>
+
+<p align="center">
+  <a href="assets/screenshots/profiles.png"><img src="assets/screenshots/profiles.png" alt="Profile menu with options to create, rename, and duplicate profiles" width="48%"></a>
+  <a href="assets/screenshots/widgets.png"><img src="assets/screenshots/widgets.png" alt="A widget preview and a list of the four available widgets" width="48%"></a>
+  <br>
+  <img src=".github/assets/shot-profiles.en.svg" alt="Profiles" width="48%">
+  <img src=".github/assets/shot-home.en.svg" alt="Widgets (Russian UI)" width="48%">
+</p>
 
 <h3><a name="run"></a><img src=".github/assets/h-run.en.svg" alt="Run locally" width="100%"></h3>
 
