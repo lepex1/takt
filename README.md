@@ -1,6 +1,6 @@
 <div align="center">
   <p><b>Русский</b> · <a href="README.en.md">English</a></p>
-  <img src=".github/assets/banner.svg" alt="Такт. Расписание уроков и занятий для Android" width="100%">
+  <img src=".github/assets/banner.svg" alt="ТАКТ. Расписание уроков и занятий для Android" width="100%">
   <p><a href="https://github.com/lepex1/takt/releases"><img src=".github/assets/btn-site.svg" alt="Релизы" height="40"></a></p>
   <p>
     <a href="#inside"><img src=".github/assets/chip-inside.svg" alt="Что внутри" height="32"></a>
@@ -13,23 +13,23 @@
 
 <h3><a name="about"></a><img src=".github/assets/h-about.svg" alt="О проекте" width="100%"></h3>
 
-Такт показывает, какое занятие идёт сейчас, сколько осталось до конца и что стоит в расписании дальше. Приложение хранит расписание на устройстве и использует системную светлую или тёмную тему Android.
+ТАКТ показывает, какое занятие идёт сейчас, сколько осталось до конца и что стоит в расписании дальше. Приложение хранит расписание на устройстве и использует системную светлую или тёмную тему Android.
 
 | Параметр | Значение |
 |---|---|
 | Платформа | Android 8.0 и новее |
-| Релиз | [Такт 2.10](https://github.com/lepex1/takt/releases/tag/v2.10) · [Скачать подписанный APK](https://github.com/lepex1/takt/releases/download/v2.10/Takt-2.10.apk) |
+| Релиз | [ТАКТ 2.10](https://github.com/lepex1/takt/releases/tag/v2.10) · [Скачать подписанный APK](https://github.com/lepex1/takt/releases/download/v2.10/Takt-2.10.apk) |
 | Идентификатор приложения | `app.takt` |
 | Стек | Kotlin, Jetpack Compose, Material 3 |
 
-Откройте скачанный `Takt-2.10.apk` на Android. Если у вас уже стоит отладочная сборка Такта, сначала экспортируйте расписание в JSON, затем удалите отладочную сборку. После установки импортируйте расписание.
+Откройте скачанный `Takt-2.10.apk` на Android. Если у вас уже стоит отладочная сборка приложения, сначала экспортируйте расписание в JSON, затем удалите отладочную сборку. После установки импортируйте расписание.
 
 <h3><a name="inside"></a><img src=".github/assets/h-inside.svg" alt="Что внутри" width="100%"></h3>
 
 <p align="center"><img src=".github/assets/features.svg" alt="Расписание уроков, несколько профилей и четыре виджета" width="100%"></p>
 
 - Редактор хранит время, кабинет, короткое название для виджета и тип занятия. Встроенный пример можно заменить своим расписанием.
-- Профили можно импортировать и экспортировать в JSON. Чтобы переехать с прежней версии, экспортируйте расписание в ней и импортируйте в Такте. Виджеты добавляются заново.
+- Профили можно импортировать и экспортировать в JSON. Для переноса экспортируйте расписание из прежней версии, импортируйте его в приложение «ТАКТ» и добавьте виджеты заново.
 - На рабочем столе доступны «Сегодня», «Следующий урок», «День недели» и «Вся неделя». Виджет дня можно закрепить или оставить в автоматическом режиме.
 
 <h3><a name="screenshot"></a><img src=".github/assets/h-screenshot.svg" alt="Скриншот" width="100%"></h3>
@@ -43,8 +43,8 @@
 </p>
 
 <p align="center">
-  <a href="assets/screenshots/profiles.png"><img src="assets/screenshots/profiles.png" alt="Меню профилей с командами создания, переименования и дублирования" width="48%"></a>
-  <a href="assets/screenshots/widgets.png"><img src="assets/screenshots/widgets.png" alt="Предпросмотр виджета и список четырёх вариантов" width="48%"></a>
+  <a href="assets/screenshots/profiles.png"><img src="assets/screenshots/profiles.png" alt="Меню профилей с командами создания, переименования и дублирования" width="48%" align="top"></a>
+  <a href="assets/screenshots/widgets.png"><img src="assets/screenshots/widgets.png" alt="Предпросмотр виджета и список четырёх вариантов" width="48%" align="top"></a>
   <br>
   <img src=".github/assets/shot-profiles.svg" alt="Профили" width="48%">
   <img src=".github/assets/shot-home.svg" alt="Доступные виджеты" width="48%">

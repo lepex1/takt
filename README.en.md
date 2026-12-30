@@ -1,6 +1,6 @@
 <div align="center">
   <p><a href="README.md">Русский</a> · <b>English</b></p>
-  <img src=".github/assets/banner.en.svg" alt="Takt. Lesson and activity schedules for Android" width="100%">
+  <img src=".github/assets/banner.en.svg" alt="ТАКТ. Lesson and activity schedules for Android" width="100%">
   <p><a href="https://github.com/lepex1/takt/releases"><img src=".github/assets/btn-site.en.svg" alt="Releases" height="40"></a></p>
   <p>
     <a href="#inside"><img src=".github/assets/chip-inside.en.svg" alt="What is inside" height="32"></a>
@@ -13,23 +13,23 @@
 
 <h3><a name="about"></a><img src=".github/assets/h-about.en.svg" alt="About" width="100%"></h3>
 
-Takt shows what's on now, how much time is left, and what comes next. It stores your schedule on your device and follows Android's light or dark theme.
+ТАКТ shows what's on now, how much time is left, and what comes next. It stores your schedule on your device and follows Android's light or dark theme.
 
 | Setting | Value |
 |---|---|
 | Platform | Android 8.0 and later |
-| Release | [Takt 2.10](https://github.com/lepex1/takt/releases/tag/v2.10) · [Download the signed APK](https://github.com/lepex1/takt/releases/download/v2.10/Takt-2.10.apk) |
+| Release | [ТАКТ 2.10](https://github.com/lepex1/takt/releases/tag/v2.10) · [Download the signed APK](https://github.com/lepex1/takt/releases/download/v2.10/Takt-2.10.apk) |
 | App ID | `app.takt` |
 | Stack | Kotlin, Jetpack Compose, Material 3 |
 
-Open the downloaded `Takt-2.10.apk` on Android. If you already have a debug build of Takt installed, export your schedule as JSON before uninstalling it. Import your schedule after installing the release.
+Open the downloaded `Takt-2.10.apk` on Android. If you already have a debug build installed, export your schedule as JSON before uninstalling it. Import your schedule after installing the release.
 
 <h3><a name="inside"></a><img src=".github/assets/h-inside.en.svg" alt="What is inside" width="100%"></h3>
 
 <p align="center"><img src=".github/assets/features.en.svg" alt="Lesson schedules, multiple profiles, and four home screen widgets" width="100%"></p>
 
 - The editor records times, room numbers, short widget labels, and activity types. You can replace the built-in example with your own schedule.
-- Profiles can be imported and exported as JSON. To move from the previous app, export your schedule there and import it into Takt. Add your widgets again after the move.
+- Profiles can be imported and exported as JSON. To move from the previous app, export your schedule, import it into ТАКТ, and add your widgets again.
 - The home screen widgets are Today, Next lesson, Day of the week, and Week. The day widget can follow the current day or stay pinned to a specific one.
 
 <h3><a name="screenshot"></a><img src=".github/assets/h-screenshot.en.svg" alt="Screenshot" width="100%"></h3>
@@ -45,8 +45,8 @@ Screenshots show the Russian interface with sample data.
 </p>
 
 <p align="center">
-  <a href="assets/screenshots/profiles.png"><img src="assets/screenshots/profiles.png" alt="Profile menu with options to create, rename, and duplicate profiles" width="48%"></a>
-  <a href="assets/screenshots/widgets.png"><img src="assets/screenshots/widgets.png" alt="A widget preview and a list of the four available widgets" width="48%"></a>
+  <a href="assets/screenshots/profiles.png"><img src="assets/screenshots/profiles.png" alt="Profile menu with options to create, rename, and duplicate profiles" width="48%" align="top"></a>
+  <a href="assets/screenshots/widgets.png"><img src="assets/screenshots/widgets.png" alt="A widget preview and a list of the four available widgets" width="48%" align="top"></a>
   <br>
   <img src=".github/assets/shot-profiles.en.svg" alt="Profiles" width="48%">
   <img src=".github/assets/shot-home.en.svg" alt="Widgets (Russian UI)" width="48%">

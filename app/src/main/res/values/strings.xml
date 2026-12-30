@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Takt</string>
+    <string name="app_name">ТАКТ</string>
     <string name="widget_desc">Schedule</string>
-    <string name="widget_today_name">Takt: Today</string>
-    <string name="widget_next_name">Takt: Next lesson</string>
-    <string name="widget_day_name">Takt: Day of the week</string>
+    <string name="widget_today_name">ТАКТ: Today</string>
+    <string name="widget_next_name">ТАКТ: Next lesson</string>
+    <string name="widget_day_name">ТАКТ: Day of the week</string>
     <string name="widget_day_config_label">Day of the week</string>
-    <string name="widget_week_name">Takt: Week</string>
-    <string name="invalid_schedule">This is not a Takt schedule file</string>
-    <string name="widget_add_hint">Touch and hold the home screen → Widgets → Takt.</string>
+    <string name="widget_week_name">ТАКТ: Week</string>
+    <string name="invalid_schedule">This is not a ТАКТ schedule file</string>
+    <string name="widget_add_hint">Touch and hold the home screen → Widgets → ТАКТ.</string>
     <string name="widget_today_description">Today’s schedule</string>
     <string name="widget_next_description">The current activity or the next lesson</string>
     <string name="widget_day_description">A day of the week. Follows the current day by default.</string>
