@@ -2,7 +2,7 @@
   <p><a href="README.md">Русский</a> · <b>English</b></p>
   <img src=".github/assets/banner.en.svg" alt="ТАКТ. Lesson and activity schedules for Android" width="100%">
   <p><a href="https://github.com/lepex1/takt/releases"><img src=".github/assets/btn-site.en.svg" alt="Releases" height="40"></a></p>
-  <p><a href="https://t.me/TAKTgit">ТАКТ Telegram group</a></p>
+  <p><a href="https://t.me/TAKTgit"><img src=".github/assets/btn-telegram.svg" alt="ТАКТ Telegram group" height="40"></a></p>
   <p>
     <a href="#inside"><img src=".github/assets/chip-inside.en.svg" alt="What is inside" height="32"></a>
     <a href="#screenshot"><img src=".github/assets/chip-screenshot.en.svg" alt="Screenshot" height="32"></a>
