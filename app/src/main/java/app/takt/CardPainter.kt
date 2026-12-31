@@ -295,7 +295,7 @@ object CardPainter {
             minutesText = moment.breakLeft(now).toString()
         } else if (isToday && next >= 0) {
             val until = (lessons[next].startMin - now).coerceAtLeast(0)
-            if (until > 0) {
+            if (until in 1..WIDGET_COUNTDOWN_MINUTES) {
                 if (until >= 60) {
                     minutesText = "${until / 60}ч"
                     unitText = "${until % 60}м"

@@ -1,6 +1,7 @@
 package app.takt
 
 import android.content.Context
+import android.util.Log
 import app.takt.widget.WidgetScheduler
 import app.takt.widget.WidgetUpdater
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,14 +9,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
-import java.io.IOException
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.time.ZonedDateTime
 import java.util.UUID
 
 /**
@@ -126,104 +132,62 @@ class ScheduleRepository private constructor(context: Context) {
 
     fun exportJson(): String = json.encodeToString(ScheduleData.serializer(), get())
 
-    @Synchronized
-    fun importJson(text: String): Result<ScheduleData> = runCatching {
-        val parsed = parseAny(text) ?: throw IllegalArgumentException(appContext.getString(R.string.invalid_schedule))
-        val normalized = parsed.normalized()
-        writeInternal(normalized)
-        _data.value = normalized
-        notifyWidgets()
-        normalized
-    }
+    /** Validates and prepares an import without changing the saved schedule. */
+    fun previewImport(text: String): Result<ScheduleData> =
+        runCatching { parseScheduleImport(text, json) }.recoverCatching {
+            throw IllegalArgumentException(appContext.getString(R.string.invalid_schedule), it)
+        }
 
     private fun notifyWidgets() {
-        WidgetUpdater.updateAll(appContext)
-        WidgetScheduler.scheduleNext(appContext)
+        val clock = ZonedDateTime.now()
+        try {
+            WidgetUpdater.updateAll(appContext, clock)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not update widgets", e)
+        }
+        try {
+            WidgetScheduler.scheduleNext(appContext, clock)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not schedule widget updates", e)
+        }
     }
 
     private fun loadInitial(): ScheduleData {
-        val loaded = if (file.exists()) {
-            runCatching { parseNew(file.readText(Charsets.UTF_8)) }.getOrNull()
-        } else {
-            val fromAsset = runCatching {
-                appContext.assets.open(DEFAULT_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    .let { parseNew(it) }
-            }.getOrNull()
-            fromAsset?.normalized() ?: ScheduleData(profiles = listOf(emptyProfile("Основное"))).normalized()
+        try {
+            val text = file.readText(Charsets.UTF_8)
+            return json.decodeFromString(ScheduleData.serializer(), text).normalized()
+        } catch (e: Exception) {
+            if (e !is FileNotFoundException || file.exists()) {
+                Log.w(TAG, "Could not load the saved schedule", e)
+                return ScheduleData().normalized()
+            }
         }
-        val result = (loaded ?: ScheduleData(profiles = listOf(emptyProfile("Основное")))).normalized()
-        if (!file.exists()) {
-            runCatching { writeInternal(result) }
+
+        val result = runCatching {
+            val text = appContext.assets.open(DEFAULT_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            json.decodeFromString(ScheduleData.serializer(), text)
+        }.getOrDefault(ScheduleData()).normalized()
+        try {
+            writeInternal(result)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save the initial schedule", e)
         }
         return result
     }
 
     private fun writeInternal(data: ScheduleData) {
+        val bytes = json.encodeToString(ScheduleData.serializer(), data).toByteArray(Charsets.UTF_8)
+        val tmp = File.createTempFile("schedule-", ".tmp", file.parentFile)
         try {
-            val tmp = File(file.parentFile, "$FILE_NAME.tmp")
-            tmp.writeText(json.encodeToString(ScheduleData.serializer(), data), Charsets.UTF_8)
-            if (!tmp.renameTo(file)) {
-                file.writeText(json.encodeToString(ScheduleData.serializer(), data), Charsets.UTF_8)
-                tmp.delete()
+            FileOutputStream(tmp).use {
+                it.write(bytes)
+                it.fd.sync()
             }
-        } catch (_: IOException) {
-            // A failed write must not crash the editor; the previous state stays in memory.
+            Files.move(tmp.toPath(), file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+        } catch (e: Exception) {
+            runCatching { tmp.delete() }
+            throw e
         }
-    }
-
-    private fun parseNew(text: String): ScheduleData? =
-        runCatching { json.decodeFromString(ScheduleData.serializer(), text) }.getOrNull()
-
-    private fun parseAny(text: String): ScheduleData? {
-        val trimmed = text.trim()
-        if (trimmed.startsWith("{")) {
-            val obj = runCatching { json.parseToJsonElement(trimmed).jsonObject }.getOrNull()
-            if (obj != null) {
-                if (obj["profiles"] is JsonArray) {
-                    parseNew(trimmed)?.let { return it }
-                }
-                if (obj["schedule"] is JsonArray) return parseLegacy(obj)
-            }
-        }
-        return parseNew(trimmed)
-    }
-
-    /** Imports the v1 schedule.json exported from the old hardcoded app. */
-    private fun parseLegacy(root: JsonObject): ScheduleData? {
-        val idToDay = mapOf(
-            "monday" to 1, "tuesday" to 2, "wednesday" to 3, "thursday" to 4,
-            "friday" to 5, "saturday" to 6, "sunday" to 7
-        )
-        val schedule = root["schedule"] as? JsonArray ?: return null
-        val byDay = mutableMapOf<Int, List<Lesson>>()
-        for (element in schedule) {
-            val obj = element as? JsonObject ?: continue
-            val dayKey = obj["id"]?.jsonPrimitive?.contentOrNull?.lowercase() ?: continue
-            val day = idToDay[dayKey] ?: continue
-            val lessonsArr = obj["lessons"] as? JsonArray ?: JsonArray(emptyList())
-            val lessons = lessonsArr.mapNotNull { item ->
-                val lo = item as? JsonObject ?: return@mapNotNull null
-                val subject = lo["subject"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                val tutor = lo["tutor"]?.jsonPrimitive?.booleanOrNull ?: false
-                Lesson(
-                    id = UUID.randomUUID().toString(),
-                    subject = subject,
-                    short = lo["short"]?.jsonPrimitive?.contentOrNull ?: subject,
-                    room = lo["room"]?.jsonPrimitive?.contentOrNull ?: "",
-                    start = lo["start"]?.jsonPrimitive?.contentOrNull ?: "08:30",
-                    end = lo["end"]?.jsonPrimitive?.contentOrNull ?: "09:10",
-                    tutor = tutor
-                )
-            }.sortedBy { it.startMin }
-            byDay[day] = lessons
-        }
-        if (byDay.isEmpty()) return null
-        val profile = Profile(
-            id = UUID.randomUUID().toString(),
-            name = "Импортированное",
-            days = (1..7).map { DaySchedule(it, byDay[it].orEmpty()) }
-        )
-        return ScheduleData(version = 1, activeProfileId = profile.id, profiles = listOf(profile))
     }
 
     private fun uniqueProfileName(existing: List<Profile>, base: String): String {
@@ -234,6 +198,7 @@ class ScheduleRepository private constructor(context: Context) {
     }
 
     companion object {
+        private const val TAG = "ScheduleRepository"
         private const val FILE_NAME = "schedule.json"
         private const val DEFAULT_ASSET = "default_schedule.json"
 
@@ -245,4 +210,79 @@ class ScheduleRepository private constructor(context: Context) {
                 instance ?: ScheduleRepository(context.applicationContext).also { instance = it }
             }
     }
+}
+
+/** Parses current and legacy backups without reading or changing app storage. */
+internal fun parseScheduleImport(text: String, json: Json): ScheduleData {
+    val root = json.parseToJsonElement(text) as JsonObject
+    if ("profiles" !in root) return parseLegacy(root).normalized()
+
+    val profiles = root["profiles"] as JsonArray
+    require(profiles.isNotEmpty())
+    val decoded = json.decodeFromJsonElement(ScheduleData.serializer(), root)
+    require(decoded.version == 1)
+    requireUniqueIds(decoded.profiles.map { it.id })
+    val checkedProfiles = profiles.zip(decoded.profiles) { element, profile ->
+        val days = (element as JsonObject)["days"] as JsonArray
+        require(profile.days.map { it.dayOfWeek }.distinct().size == days.size)
+        profile.copy(days = days.zip(profile.days) { dayElement, day ->
+            val obj = dayElement as JsonObject
+            val dayNumber = obj["dayOfWeek"] as JsonPrimitive
+            require(!dayNumber.isString && day.dayOfWeek in 1..7)
+            val lessons = (obj["lessons"] as JsonArray).zip(day.lessons, ::checkedLesson)
+            requireUniqueIds(lessons.map { it.id })
+            day.copy(lessons = lessons.map { lesson ->
+                if (lesson.id.isBlank()) lesson.copy(id = UUID.randomUUID().toString()) else lesson
+            })
+        })
+    }
+    return decoded.copy(profiles = checkedProfiles).normalized()
+}
+
+private fun requireUniqueIds(ids: List<String>) {
+    val present = ids.filter { it.isNotBlank() }
+    require(present.distinct().size == present.size)
+}
+
+private fun checkedLesson(element: JsonElement, lesson: Lesson): Lesson {
+    val obj = element as JsonObject
+    require(listOf("subject", "start", "end").all { (obj[it] as? JsonPrimitive)?.isString == true })
+    require(lesson.subject.isNotBlank() && lesson.startMin >= 0 && lesson.endMin > lesson.startMin)
+    return lesson
+}
+
+/** Imports the v1 schedule.json exported from the old hardcoded app. */
+private fun parseLegacy(root: JsonObject): ScheduleData {
+    val idToDay = mapOf(
+        "monday" to 1, "tuesday" to 2, "wednesday" to 3, "thursday" to 4,
+        "friday" to 5, "saturday" to 6, "sunday" to 7
+    )
+    val schedule = root["schedule"] as JsonArray
+    require(schedule.isNotEmpty())
+    val byDay = mutableMapOf<Int, List<Lesson>>()
+    for (element in schedule) {
+        val obj = element as JsonObject
+        val day = requireNotNull(idToDay[(obj["id"] as JsonPrimitive).content.lowercase()])
+        require(day !in byDay)
+        byDay[day] = (obj["lessons"] as JsonArray).map { item ->
+            val fields = item as JsonObject
+            val subject = requireNotNull(fields["subject"]?.jsonPrimitive?.contentOrNull)
+            val lesson = Lesson(
+                id = UUID.randomUUID().toString(),
+                subject = subject,
+                short = fields["short"]?.jsonPrimitive?.contentOrNull ?: subject,
+                room = fields["room"]?.jsonPrimitive?.contentOrNull ?: "",
+                start = requireNotNull(fields["start"]?.jsonPrimitive?.contentOrNull),
+                end = requireNotNull(fields["end"]?.jsonPrimitive?.contentOrNull),
+                tutor = fields["tutor"]?.jsonPrimitive?.booleanOrNull ?: false
+            )
+            checkedLesson(item, lesson)
+        }
+    }
+    val profile = Profile(
+        id = UUID.randomUUID().toString(),
+        name = "Импортированное",
+        days = (1..7).map { DaySchedule(it, byDay[it].orEmpty()) }
+    )
+    return ScheduleData(version = 1, activeProfileId = profile.id, profiles = listOf(profile))
 }

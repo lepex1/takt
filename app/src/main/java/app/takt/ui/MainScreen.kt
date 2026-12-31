@@ -99,8 +99,10 @@ import app.takt.DayMoment
 import app.takt.Lesson
 import app.takt.Profile
 import app.takt.R
+import app.takt.ScheduleData
 import app.takt.ScheduleFormat
 import app.takt.ScheduleRepository
+import java.time.LocalDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -137,15 +139,21 @@ fun MainScreen() {
     val data by repo.data.collectAsState()
     val profile = data.activeProfile()
 
-    var selectedDay by rememberSaveable { mutableIntStateOf(ScheduleFormat.todayDayOfWeek()) }
+    var dayOverride by rememberSaveable { mutableStateOf<Int?>(null) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var nowMinutes by remember { mutableIntStateOf(ScheduleFormat.nowMinutes()) }
+    var clock by remember { mutableStateOf(LocalDateTime.now()) }
+    val today = clock.dayOfWeek.value
+    val nowMinutes = clock.hour * 60 + clock.minute
+    val selectedDay = dayOverride ?: today
+    val selectDay: (Int) -> Unit = { dayOverride = it.takeUnless { day -> day == today } }
     var topMenuOpen by remember { mutableStateOf(false) }
     var profileMenuOpen by remember { mutableStateOf(false) }
     var lessonDialogDay by remember { mutableStateOf<Int?>(null) }
     var lessonDialogLesson by remember { mutableStateOf<Lesson?>(null) }
     var profilePrompt by remember { mutableStateOf<ProfilePrompt?>(null) }
     var deleteProfileConfirm by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<ScheduleData?>(null) }
+    var saveError by remember { mutableStateOf<String?>(null) }
 
     val scrollState = rememberScrollState()
     var fabExpanded by remember { mutableStateOf(true) }
@@ -165,14 +173,14 @@ fun MainScreen() {
 
     // Refresh immediately when returning to the app and tick on minute boundaries.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        nowMinutes = ScheduleFormat.nowMinutes()
+        clock = LocalDateTime.now()
     }
     LaunchedEffect(Unit) {
         while (true) {
             val nowMs = System.currentTimeMillis()
             val delayMs = (60_000L - (nowMs % 60_000L) + 150L).coerceAtLeast(1_000L)
             delay(delayMs)
-            nowMinutes = ScheduleFormat.nowMinutes()
+            clock = LocalDateTime.now()
         }
     }
 
@@ -180,6 +188,16 @@ fun MainScreen() {
     val scope = rememberCoroutineScope()
     fun showMessage(text: String) {
         scope.launch { snackbarHostState.showSnackbar(text) }
+    }
+
+    fun persist(failureMessage: String = "Не удалось сохранить расписание", write: () -> Unit): Boolean {
+        return try {
+            write()
+            true
+        } catch (_: Exception) {
+            saveError = failureMessage
+            false
+        }
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -206,11 +224,8 @@ fun MainScreen() {
             if (text == null) {
                 showMessage("Не удалось прочитать файл")
             } else {
-                repo.importJson(text)
-                    .onSuccess { imported ->
-                        selectedDay = ScheduleFormat.todayDayOfWeek()
-                        showMessage("Импортировано: профилей ${imported.profiles.size}")
-                    }
+                repo.previewImport(text)
+                    .onSuccess { pendingImport = it }
                     .onFailure { showMessage("Ошибка импорта: ${it.message}") }
             }
         }
@@ -292,7 +307,7 @@ fun MainScreen() {
                                     },
                                     onClick = {
                                         profileMenuOpen = false
-                                        repo.setActiveProfile(p.id)
+                                        persist { repo.setActiveProfile(p.id) }
                                     }
                                 )
                             }
@@ -318,7 +333,7 @@ fun MainScreen() {
                                 leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
                                 onClick = {
                                     profileMenuOpen = false
-                                    repo.duplicateProfile(profile.id)
+                                    persist { repo.duplicateProfile(profile.id) }
                                 }
                             )
                             DropdownMenuItem(
@@ -421,16 +436,17 @@ fun MainScreen() {
                 0 -> EditorTab(
                     profile = profile,
                     selectedDay = selectedDay,
+                    today = today,
                     nowMinutes = nowMinutes,
                     scrollState = scrollState,
-                    onDaySelected = { selectedDay = it },
+                    onDaySelected = selectDay,
                     onEdit = { lesson ->
                         lessonDialogLesson = lesson
                         lessonDialogDay = selectedDay
                     },
-                    onDelete = { lesson ->
+                    onDelete = delete@{ lesson ->
                         val day = selectedDay
-                        repo.deleteLesson(profile.id, day, lesson.id)
+                        if (!persist { repo.deleteLesson(profile.id, day, lesson.id) }) return@delete
                         scope.launch {
                             snackbarHostState.currentSnackbarData?.dismiss()
                             val result = snackbarHostState.showSnackbar(
@@ -439,7 +455,7 @@ fun MainScreen() {
                                 duration = SnackbarDuration.Short
                             )
                             if (result == SnackbarResult.ActionPerformed) {
-                                repo.upsertLesson(profile.id, day, lesson)
+                                persist { repo.upsertLesson(profile.id, day, lesson) }
                             }
                         }
                     }
@@ -447,11 +463,40 @@ fun MainScreen() {
                 else -> CardTab(
                     profile = profile,
                     selectedDay = selectedDay,
+                    today = today,
                     nowMinutes = nowMinutes,
-                    onDaySelected = { selectedDay = it }
+                    onDaySelected = selectDay
                 )
             }
         }
+    }
+
+    pendingImport?.let { imported ->
+        val lessonCount = imported.profiles.sumOf { profile -> profile.days.sumOf { it.lessons.size } }
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text("Импортировать расписание?") },
+            text = {
+                Text(
+                    "Профилей: ${imported.profiles.size}. Занятий: $lessonCount.\n\n" +
+                        "Текущее расписание будет заменено."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (persist("Не удалось сохранить импортированное расписание") { repo.save(imported) }) {
+                        pendingImport = null
+                        dayOverride = null
+                        showMessage("Импортировано: профилей ${imported.profiles.size}")
+                    }
+                }) { Text("Заменить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) { Text("Отмена") }
+            }
+        )
     }
 
     lessonDialogDay?.let { day ->
@@ -463,9 +508,10 @@ fun MainScreen() {
                 lessonDialogLesson = null
             },
             onSave = { lesson ->
-                repo.upsertLesson(profile.id, day, lesson)
-                lessonDialogDay = null
-                lessonDialogLesson = null
+                if (persist { repo.upsertLesson(profile.id, day, lesson) }) {
+                    lessonDialogDay = null
+                    lessonDialogLesson = null
+                }
             }
         )
     }
@@ -493,12 +539,14 @@ fun MainScreen() {
                 Button(
                     enabled = name.isNotBlank(),
                     onClick = {
-                        if (prompt is ProfilePrompt.New) {
-                            repo.addProfile(name)
-                        } else {
-                            repo.renameProfile(profile.id, name)
+                        val saved = persist {
+                            if (prompt is ProfilePrompt.New) {
+                                repo.addProfile(name)
+                            } else {
+                                repo.renameProfile(profile.id, name)
+                            }
                         }
-                        profilePrompt = null
+                        if (saved) profilePrompt = null
                     }
                 ) { Text("Сохранить") }
             },
@@ -517,8 +565,7 @@ fun MainScreen() {
             text = { Text("Профиль «${profile.name}» и все его занятия будут удалены с устройства.") },
             confirmButton = {
                 TextButton(onClick = {
-                    deleteProfileConfirm = false
-                    repo.deleteProfile(profile.id)
+                    if (persist { repo.deleteProfile(profile.id) }) deleteProfileConfirm = false
                 }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
@@ -526,11 +573,20 @@ fun MainScreen() {
             }
         )
     }
+
+    saveError?.let { message ->
+        AlertDialog(
+            onDismissRequest = { saveError = null },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { saveError = null }) { Text("ОК") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun DayChips(profile: Profile, selectedDay: Int, onDaySelected: (Int) -> Unit) {
-    val today = ScheduleFormat.todayDayOfWeek()
+private fun DayChips(profile: Profile, selectedDay: Int, today: Int, onDaySelected: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -604,13 +660,14 @@ private fun DayChips(profile: Profile, selectedDay: Int, onDaySelected: (Int) ->
 private fun EditorTab(
     profile: Profile,
     selectedDay: Int,
+    today: Int,
     nowMinutes: Int,
     scrollState: ScrollState,
     onDaySelected: (Int) -> Unit,
     onEdit: (Lesson) -> Unit,
     onDelete: (Lesson) -> Unit
 ) {
-    val isToday = selectedDay == ScheduleFormat.todayDayOfWeek()
+    val isToday = selectedDay == today
     val lessons = profile.lessonsFor(selectedDay)
 
     val (schoolItems, tutorItems) = remember(lessons, isToday, nowMinutes) {
@@ -624,6 +681,7 @@ private fun EditorTab(
         } else {
             DayMoment(-1, -1)
         }
+        val current = lessons.getOrNull(moment.currentIndex)
         val breakNextId = if (moment.isBreak) lessons.getOrNull(moment.nextIndex)?.id else null
 
         fun build(raw: List<Lesson>): List<DisplayLesson> = raw.mapIndexed { i, l ->
@@ -637,7 +695,7 @@ private fun EditorTab(
                 number = numberById[l.id] ?: (i + 1),
                 icon = subjectIcon(l.subject),
                 chipText = chip,
-                isCurrent = isToday && nowMinutes >= l.startMin && nowMinutes < l.endMin,
+                isCurrent = l === current,
                 isNextOnBreak = l.id == breakNextId,
                 isPast = isToday && nowMinutes >= l.endMin,
                 shape = groupedCardShape(i, raw.size)
@@ -647,7 +705,7 @@ private fun EditorTab(
     }
 
     Column(Modifier.fillMaxSize()) {
-        DayChips(profile, selectedDay, onDaySelected)
+        DayChips(profile, selectedDay, today, onDaySelected)
         // A day holds ~5–12 lessons: regular Column + verticalScroll composes once and
         // scrolls strictly on the GPU with zero SubcomposeLayout hitches.
         Column(
@@ -1135,11 +1193,12 @@ private fun WidgetInfoRow(icon: ImageVector, title: String, text: String) {
 private fun CardTab(
     profile: Profile,
     selectedDay: Int,
+    today: Int,
     nowMinutes: Int,
     onDaySelected: (Int) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
-        DayChips(profile, selectedDay, onDaySelected)
+        DayChips(profile, selectedDay, today, onDaySelected)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -1148,7 +1207,7 @@ private fun CardTab(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val lessons = profile.lessonsFor(selectedDay)
-            val isToday = selectedDay == ScheduleFormat.todayDayOfWeek()
+            val isToday = selectedDay == today
             val palette = materialCardPalette()
             Surface(
                 modifier = Modifier.fillMaxWidth(),

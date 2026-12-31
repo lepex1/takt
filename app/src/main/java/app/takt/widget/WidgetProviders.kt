@@ -1,21 +1,19 @@
 package app.takt.widget
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
-import app.takt.MainActivity
+import java.time.ZonedDateTime
 
 /** Four widget entries share the same provider logic and differ only by [type]. */
 abstract class BaseScheduleWidget : AppWidgetProvider() {
     abstract val type: WidgetType
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        WidgetUpdater.updateWidgets(context, type, appWidgetIds)
-        WidgetScheduler.scheduleNext(context)
+        val clock = ZonedDateTime.now()
+        WidgetUpdater.updateWidgets(context, type, appWidgetIds, clock)
+        WidgetScheduler.scheduleNext(context, clock)
     }
 
     override fun onAppWidgetOptionsChanged(

@@ -47,6 +47,7 @@ import app.takt.widget.WidgetPrefs
 import app.takt.widget.WidgetScheduler
 import app.takt.widget.WidgetType
 import app.takt.widget.WidgetUpdater
+import java.time.ZonedDateTime
 
 /** Configuration screen shown by the launcher when the weekday widget is added. */
 class WidgetConfigActivity : ComponentActivity() {
@@ -69,8 +70,9 @@ class WidgetConfigActivity : ComponentActivity() {
                     initialDay = WidgetPrefs.getDay(this, appWidgetId),
                     onSave = { day ->
                         WidgetPrefs.setDay(this, appWidgetId, day)
-                        WidgetUpdater.updateWidgets(this, WidgetType.DAY, intArrayOf(appWidgetId))
-                        WidgetScheduler.scheduleNext(this)
+                        val clock = ZonedDateTime.now()
+                        WidgetUpdater.updateWidgets(this, WidgetType.DAY, intArrayOf(appWidgetId), clock)
+                        WidgetScheduler.scheduleNext(this, clock)
                         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
                         setResult(RESULT_OK, result)
                         finish()

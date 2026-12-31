@@ -4,6 +4,7 @@ import java.util.Calendar
 
 /** Gaps up to this many minutes between consecutive lessons are treated as a school break. */
 const val MAX_BREAK_MINUTES = 60
+const val WIDGET_COUNTDOWN_MINUTES = 60
 
 /** Current position in a day schedule: active lesson, upcoming lesson and optional break. */
 data class DayMoment(
@@ -23,6 +24,8 @@ data class DayMoment(
     fun breakProgress(nowMinutes: Int): Float =
         ((nowMinutes - breakStart).toFloat() / breakSpan).coerceIn(0f, 1f)
 }
+
+data class UpcomingLesson(val lesson: Lesson, val daysAhead: Int)
 
 object ScheduleFormat {
     val dayNames = listOf(
@@ -75,6 +78,26 @@ object ScheduleFormat {
             h > 0 -> "$h ч"
             else -> "$rest мин"
         }
+    }
+
+    fun overlappingLesson(
+        lessons: List<Lesson>,
+        editedId: String?,
+        startMinutes: Int,
+        endMinutes: Int
+    ): Lesson? = lessons.firstOrNull {
+        it.id != editedId && it.startMin < endMinutes && startMinutes < it.endMin
+    }
+
+    fun nextLesson(profile: Profile, today: Int, nowMinutes: Int): UpcomingLesson? {
+        profile.lessonsFor(today).firstOrNull { it.startMin > nowMinutes }?.let {
+            return UpcomingLesson(it, daysAhead = 0)
+        }
+        for (daysAhead in 1..7) {
+            val day = (today - 1 + daysAhead) % 7 + 1
+            profile.lessonsFor(day).firstOrNull()?.let { return UpcomingLesson(it, daysAhead) }
+        }
+        return null
     }
 
     /**

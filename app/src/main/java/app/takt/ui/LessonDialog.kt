@@ -152,10 +152,12 @@ fun LessonDialog(
             Button(onClick = {
                 val startMin = ScheduleFormat.toMinutes(start)
                 val endMin = ScheduleFormat.toMinutes(end)
+                val conflict = ScheduleFormat.overlappingLesson(dayLessons, initial?.id, startMin, endMin)
                 when {
                     subject.isBlank() -> error = "Укажите предмет"
                     startMin < 0 || endMin < 0 -> error = "Формат времени: ЧЧ:ММ"
                     endMin <= startMin -> error = "Конец должен быть позже начала"
+                    conflict != null -> error = "Пересекается с «${conflict.subject}» (${conflict.time})"
                     else -> onSave(
                         Lesson(
                             id = initial?.id ?: "",

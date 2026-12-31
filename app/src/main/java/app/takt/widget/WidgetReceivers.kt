@@ -3,13 +3,20 @@ package app.takt.widget
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import java.time.ZonedDateTime
 
-/** Minute tick: refresh every widget instance and schedule the next tick. */
+/** Refreshes countdowns or all widgets after the date rolls over. */
 class WidgetTickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != WidgetScheduler.ACTION_TICK) return
-        WidgetUpdater.updateAll(context)
-        WidgetScheduler.scheduleNext(context)
+        val clock = ZonedDateTime.now()
+        if (WidgetPrefs.wasFullyUpdatedOn(context, clock.toLocalDate())) {
+            WidgetUpdater.updateCountdowns(context, clock)
+        } else {
+            WidgetUpdater.updateAll(context, clock)
+        }
+        // Schedule from the rendered time so a slow render cannot skip a state transition.
+        WidgetScheduler.scheduleNext(context, clock)
     }
 }
 
@@ -21,8 +28,9 @@ class ScheduleEventReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
-                WidgetUpdater.updateAll(context)
-                WidgetScheduler.scheduleNext(context)
+                val clock = ZonedDateTime.now()
+                WidgetUpdater.updateAll(context, clock)
+                WidgetScheduler.scheduleNext(context, clock)
             }
         }
     }

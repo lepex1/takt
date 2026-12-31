@@ -2,7 +2,6 @@ package app.takt.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -25,6 +24,8 @@ import app.takt.Profile
 import app.takt.R
 import app.takt.ScheduleFormat
 import app.takt.ScheduleRepository
+import app.takt.WIDGET_COUNTDOWN_MINUTES
+import java.time.ZonedDateTime
 import kotlin.math.roundToInt
 
 private data class WidgetPalette(
@@ -110,29 +111,45 @@ object WidgetUpdater {
     private const val FALLBACK_W_DP = 320f
     private const val FALLBACK_H_RATIO = 0.545f
 
-    fun updateAll(context: Context) {
-        WidgetType.entries.forEach { updateWidgets(context, it, null) }
+    fun updateAll(context: Context, clock: ZonedDateTime) {
+        WidgetType.entries.forEach { updateWidgets(context, it, null, clock) }
+        WidgetPrefs.recordFullUpdate(context, clock.toLocalDate())
     }
 
-    fun updateWidgets(context: Context, type: WidgetType, ids: IntArray?) {
+    fun updateCountdowns(context: Context, clock: ZonedDateTime) {
+        updateWidgets(context, WidgetType.TODAY, null, clock)
+        updateWidgets(context, WidgetType.NEXT, null, clock)
+        val today = clock.dayOfWeek.value
+        val dayIds = AppWidgetManager.getInstance(context).widgetIds(context, WidgetType.DAY)
+            .filter { WidgetPrefs.resolveDay(context, it, today) == today }
+            .toIntArray()
+        updateWidgets(context, WidgetType.DAY, dayIds, clock)
+    }
+
+    fun updateWidgets(
+        context: Context,
+        type: WidgetType,
+        ids: IntArray?,
+        clock: ZonedDateTime = ZonedDateTime.now()
+    ) {
         val manager = AppWidgetManager.getInstance(context)
-        val targetIds = ids ?: manager.getAppWidgetIds(ComponentName(context, providerClass(type)))
+        val targetIds = ids ?: manager.widgetIds(context, type)
         if (targetIds.isEmpty()) return
 
         val profile = ScheduleRepository.get(context).get().activeProfile()
-        val today = ScheduleFormat.todayDayOfWeek()
-        val now = ScheduleFormat.nowMinutes()
+        val today = clock.dayOfWeek.value
+        val now = clock.hour * 60 + clock.minute
         val colors = widgetPalette(context)
 
         for (id in targetIds) {
             when (type) {
                 WidgetType.TODAY -> renderCard(context, manager, id, profile, today, true, now, colors)
                 WidgetType.DAY -> {
-                    val day = WidgetPrefs.resolveDay(context, id)
+                    val day = WidgetPrefs.resolveDay(context, id, today)
                     renderCard(context, manager, id, profile, day, day == today, now, colors)
                 }
-                WidgetType.NEXT -> renderNext(context, manager, id, profile, now, colors)
-                WidgetType.WEEK -> renderWeek(context, manager, id, profile, colors)
+                WidgetType.NEXT -> renderNext(context, manager, id, profile, today, now, colors)
+                WidgetType.WEEK -> renderWeek(context, manager, id, profile, today, colors)
             }
         }
     }
@@ -406,7 +423,7 @@ object WidgetUpdater {
             active = true
         } else if (isToday && next >= 0) {
             val until = (list[next].startMin - now).coerceAtLeast(0)
-            if (until > 0) {
+            if (until in 1..WIDGET_COUNTDOWN_MINUTES) {
                 if (until >= 60) {
                     minutesText = "${until / 60}ч"
                     unitText = "${until % 60}м"
@@ -524,29 +541,18 @@ object WidgetUpdater {
         manager: AppWidgetManager,
         id: Int,
         profile: Profile,
+        today: Int,
         now: Int,
         colors: WidgetPalette
     ) {
-        data class Slot(val day: Int, val lesson: Lesson)
-
-        val today = ScheduleFormat.todayDayOfWeek()
         val todayLessons = profile.lessonsFor(today)
 
         val moment = ScheduleFormat.dayMoment(todayLessons, now)
         val currentLesson = todayLessons.getOrNull(moment.currentIndex)
         val breakNext = if (moment.isBreak) todayLessons.getOrNull(moment.nextIndex) else null
-        var nextSlot: Slot? = todayLessons.firstOrNull { it.startMin > now }?.let { Slot(today, it) }
-
-        if (currentLesson == null && nextSlot == null) {
-            for (offset in 1..6) {
-                val day = ((today - 1 + offset) % 7) + 1
-                val first = profile.lessonsFor(day).firstOrNull()
-                if (first != null) {
-                    nextSlot = Slot(day, first)
-                    break
-                }
-            }
-        }
+        val nextSlot = if (currentLesson == null && breakNext == null) {
+            ScheduleFormat.nextLesson(profile, today, now)
+        } else null
 
         val views = RemoteViews(context.packageName, R.layout.widget_next)
         val label: String
@@ -575,13 +581,20 @@ object WidgetUpdater {
             }
             nextSlot != null -> {
                 val l = nextSlot.lesson
-                label = if (nextSlot.day == today) "ДАЛЕЕ" else "ДАЛЕЕ · ${ScheduleFormat.shortDay(nextSlot.day).uppercase()}"
+                val day = (today - 1 + nextSlot.daysAhead) % 7 + 1
+                val weekday = ScheduleFormat.shortDay(day)
+                label = when (nextSlot.daysAhead) {
+                    0 -> "ДАЛЕЕ"
+                    7 -> "ЧЕРЕЗ НЕДЕЛЮ"
+                    else -> "ДАЛЕЕ · ${weekday.uppercase()}"
+                }
                 subject = l.subject
                 details = detailsFor(l)
-                status = if (nextSlot.day == today) {
-                    ScheduleFormat.humanDuration(l.startMin - now)
+                status = if (nextSlot.daysAhead == 0) {
+                    val until = l.startMin - now
+                    if (until <= WIDGET_COUNTDOWN_MINUTES) ScheduleFormat.humanDuration(until) else l.start
                 } else {
-                    ScheduleFormat.shortDay(nextSlot.day).replaceFirstChar { it.uppercase() }
+                    weekday.replaceFirstChar { it.uppercase() }
                 }
                 iconRes = subjectIcon(l.subject)
                 statusColor = colors.primary
@@ -625,6 +638,7 @@ object WidgetUpdater {
         manager: AppWidgetManager,
         id: Int,
         profile: Profile,
+        today: Int,
         colors: WidgetPalette
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_week)
@@ -632,7 +646,6 @@ object WidgetUpdater {
         views.setTextColor(R.id.ww_title, colors.onSurfaceVariant)
         views.removeAllViews(R.id.ww_list)
 
-        val today = ScheduleFormat.todayDayOfWeek()
         for (day in 1..7) {
             val row = RemoteViews(context.packageName, R.layout.widget_week_row)
             val dayLabel = ScheduleFormat.shortDay(day).replaceFirstChar { it.uppercase() }
