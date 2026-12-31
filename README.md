@@ -19,11 +19,11 @@
 | Параметр | Значение |
 |---|---|
 | Платформа | Android 8.0 и новее |
-| Релиз | [ТАКТ 2.10](https://github.com/lepex1/takt/releases/tag/v2.10) · [Скачать подписанный APK](https://github.com/lepex1/takt/releases/download/v2.10/Takt-2.10.apk) |
+| Релиз | [ТАКТ 2.11](https://github.com/lepex1/takt/releases/tag/v2.11) · [Скачать подписанный APK](https://github.com/lepex1/takt/releases/download/v2.11/Takt-2.11.apk) |
 | Идентификатор приложения | `app.takt` |
 | Стек | Kotlin, Jetpack Compose, Material 3 |
 
-Откройте скачанный `Takt-2.10.apk` на Android. Если у вас уже стоит отладочная сборка приложения, сначала экспортируйте расписание в JSON, затем удалите отладочную сборку. После установки импортируйте расписание.
+Откройте скачанный `Takt-2.11.apk` на Android. Если у вас установлен APK 2.10 с GitHub, установите обновление поверх него. Если у вас стоит отладочная сборка, сначала экспортируйте расписание в JSON, затем удалите отладочную сборку. После установки импортируйте расписание.
 
 <h3><a name="inside"></a><img src=".github/assets/h-inside.svg" alt="Что внутри" width="100%"></h3>
 
