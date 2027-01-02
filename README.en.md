@@ -19,11 +19,11 @@
 | Setting | Value |
 |---|---|
 | Platform | Android 8.0 and later |
-| Release | [ТАКТ 2.11](https://github.com/lepex1/takt/releases/tag/v2.11) · [Download the signed APK](https://github.com/lepex1/takt/releases/download/v2.11/Takt-2.11.apk) |
+| Release | [ТАКТ 2.12](https://github.com/lepex1/takt/releases/tag/v2.12) · [Download the signed APK](https://github.com/lepex1/takt/releases/download/v2.12/Takt-2.12.apk) |
 | App ID | `app.takt` |
 | Stack | Kotlin, Jetpack Compose, Material 3 |
 
-Open the downloaded `Takt-2.11.apk` on Android. If you installed 2.10 from GitHub, install the update over it. If you have a debug build, export your schedule as JSON before uninstalling it. Import your schedule after installing the release.
+Open the downloaded `Takt-2.12.apk` on Android. If you installed the app from GitHub Releases, install the update over it. If you have a debug build, export your schedule as JSON before uninstalling it. Import your schedule after installing the release.
 
 <h3><a name="inside"></a><img src=".github/assets/h-inside.en.svg" alt="What is inside" width="100%"></h3>
 
