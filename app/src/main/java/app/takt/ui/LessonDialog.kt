@@ -1,6 +1,7 @@
 package app.takt.ui
 
 import android.app.TimePickerDialog
+import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.takt.BellSlot
 import app.takt.Lesson
 import app.takt.ScheduleFormat
 
@@ -37,6 +41,8 @@ import app.takt.ScheduleFormat
 fun LessonDialog(
     initial: Lesson?,
     dayLessons: List<Lesson>,
+    profileLessons: List<Lesson>,
+    bellSlots: List<BellSlot>,
     onDismiss: () -> Unit,
     onSave: (Lesson) -> Unit
 ) {
@@ -56,27 +62,20 @@ fun LessonDialog(
     val defaultEnd = remember(initial) {
         initial?.end ?: run {
             val startMin = ScheduleFormat.toMinutes(defaultStart).let { if (it >= 0) it else 8 * 60 + 30 }
-            ScheduleFormat.formatMinutes((startMin + 40).coerceAtMost(23 * 60 + 55))
+            ScheduleFormat.formatMinutes((startMin + 40).coerceAtMost(23 * 60 + 59))
         }
     }
 
     var subject by remember(initial) { mutableStateOf(initial?.subject ?: "") }
     var short by remember(initial) { mutableStateOf(initial?.short ?: "") }
     var room by remember(initial) { mutableStateOf(initial?.room ?: "") }
-    var start by remember(initial) { mutableStateOf(defaultStart) }
-    var end by remember(initial) { mutableStateOf(defaultEnd) }
+    var times by remember(initial) { mutableStateOf(LessonTimes(defaultStart, defaultEnd)) }
     var tutor by remember(initial) { mutableStateOf(initial?.tutor ?: false) }
+    var showSuggestions by remember(initial) { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-
-    fun pickTime(current: String, onPicked: (String) -> Unit) {
-        val cur = ScheduleFormat.toMinutes(current).let { if (it >= 0) it else 8 * 60 }
-        TimePickerDialog(
-            context,
-            { _, h, m -> onPicked(ScheduleFormat.formatMinutes(h * 60 + m)) },
-            cur / 60,
-            cur % 60,
-            true
-        ).show()
+    var bellMenuOpen by remember { mutableStateOf(false) }
+    val suggestions = remember(profileLessons, subject, tutor, initial, showSuggestions) {
+        if (showSuggestions) matchingLessons(profileLessons, subject, tutor, initial) else emptyList()
     }
 
     AlertDialog(
@@ -91,12 +90,32 @@ fun LessonDialog(
             ) {
                 OutlinedTextField(
                     value = subject,
-                    onValueChange = { subject = it; error = null },
+                    onValueChange = {
+                        subject = it
+                        showSuggestions = true
+                        error = null
+                    },
                     label = { Text("Предмет") },
                     singleLine = true,
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (suggestions.isNotEmpty()) {
+                    Column {
+                        suggestions.forEach { suggestion ->
+                            DropdownMenuItem(
+                                text = { Text(suggestion.subject.trim()) },
+                                onClick = {
+                                    subject = suggestion.subject.trim()
+                                    if (short.isBlank()) short = suggestion.short
+                                    if (!tutor && room.isBlank()) room = suggestion.room
+                                    showSuggestions = false
+                                    error = null
+                                }
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = short,
                     onValueChange = { short = it },
@@ -107,11 +126,39 @@ fun LessonDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TimeField("Начало", start, Modifier.weight(1f)) {
-                        pickTime(start) { start = it; error = null }
+                    TimeField("Начало", times.start, Modifier.weight(1f)) {
+                        pickScheduleTime(context, times.start) {
+                            val shifted = times.withStart(it)
+                            if (shifted == null) {
+                                error = "Занятие закончится после полуночи. Сначала измените время окончания."
+                            } else {
+                                times = shifted
+                                error = null
+                            }
+                        }
                     }
-                    TimeField("Конец", end, Modifier.weight(1f)) {
-                        pickTime(end) { end = it; error = null }
+                    TimeField("Конец", times.end, Modifier.weight(1f)) {
+                        pickScheduleTime(context, times.end) {
+                            times = times.withManualEnd(it)
+                            error = null
+                        }
+                    }
+                }
+                if (bellSlots.isNotEmpty()) {
+                    Box {
+                        TextButton(onClick = { bellMenuOpen = true }) { Text("Из шаблона звонков") }
+                        DropdownMenu(expanded = bellMenuOpen, onDismissRequest = { bellMenuOpen = false }) {
+                            bellSlots.forEachIndexed { index, slot ->
+                                DropdownMenuItem(
+                                    text = { Text("${index + 1}. ${slot.time}") },
+                                    onClick = {
+                                        times = LessonTimes(slot.start, slot.end)
+                                        error = null
+                                        bellMenuOpen = false
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
                 Row(
@@ -150,8 +197,8 @@ fun LessonDialog(
         },
         confirmButton = {
             Button(onClick = {
-                val startMin = ScheduleFormat.toMinutes(start)
-                val endMin = ScheduleFormat.toMinutes(end)
+                val startMin = ScheduleFormat.toMinutes(times.start)
+                val endMin = ScheduleFormat.toMinutes(times.end)
                 val conflict = ScheduleFormat.overlappingLesson(dayLessons, initial?.id, startMin, endMin)
                 when {
                     subject.isBlank() -> error = "Укажите предмет"
@@ -179,7 +226,7 @@ fun LessonDialog(
 }
 
 @Composable
-private fun TimeField(
+internal fun TimeField(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
@@ -206,4 +253,15 @@ private fun TimeField(
                 .clickable(onClick = onClick)
         )
     }
+}
+
+internal fun pickScheduleTime(context: Context, current: String, onPicked: (String) -> Unit) {
+    val minutes = ScheduleFormat.toMinutes(current).let { if (it >= 0) it else 8 * 60 }
+    TimePickerDialog(
+        context,
+        { _, hour, minute -> onPicked(ScheduleFormat.formatMinutes(hour * 60 + minute)) },
+        minutes / 60,
+        minutes % 60,
+        true
+    ).show()
 }

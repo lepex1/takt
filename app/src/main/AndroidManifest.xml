@@ -29,6 +29,16 @@
             android:label="@string/widget_day_config_label"
             android:theme="@style/Theme.Takt" />
 
+        <provider
+            android:name=".ProfileShareFileProvider"
+            android:authorities="${applicationId}.profile-share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/profile_share_paths" />
+        </provider>
+
         <receiver
             android:name=".widget.TodayWidget"
             android:exported="true"

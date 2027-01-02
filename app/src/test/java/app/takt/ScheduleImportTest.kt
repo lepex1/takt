@@ -47,6 +47,48 @@ class ScheduleImportTest {
     }
 
     @Test
+    fun roundTripsBellSlotsPerProfileInTimeOrder() {
+        val first = BellSlot("08:30", "09:10")
+        val second = BellSlot("09:10", "09:50")
+        val full = emptyProfile("School").copy(bellSlots = listOf(second, first))
+        val empty = emptyProfile("Empty")
+        val data = ScheduleData(activeProfileId = empty.id, profiles = listOf(full, empty))
+        val exported = json.encodeToString(ScheduleData.serializer(), data)
+
+        assertEquals(
+            data.copy(profiles = listOf(full.copy(bellSlots = listOf(first, second)), empty)),
+            parseScheduleImport(exported, json)
+        )
+    }
+
+    @Test
+    fun acceptsOldProfilesWithoutBellSlotsInStorageAndImport() {
+        val old = """{"profiles":[{"id":"school","name":"School","days":[]}]}"""
+        val loaded = json.decodeFromString(ScheduleData.serializer(), old).normalized()
+
+        assertEquals(loaded, parseScheduleImport(old, json))
+        assertTrue(loaded.activeProfile().bellSlots.isEmpty())
+    }
+
+    @Test
+    fun rejectsInvalidBellSlots() {
+        val invalidSchedules = listOf(
+            """null""",
+            """{}""",
+            """[{"start":"09:00"}]""",
+            """[{"start":900,"end":"10:00"}]""",
+            """[{"start":"25:00","end":"10:00"}]""",
+            """[{"start":"10:00","end":"09:00"}]""",
+            """[{"start":"09:30","end":"10:30"},{"start":"09:00","end":"10:00"}]"""
+        )
+        for (slots in invalidSchedules) {
+            assertThrows(Exception::class.java) {
+                parseScheduleImport("""{"profiles":[{"days":[],"bellSlots":$slots}]}""", json)
+            }
+        }
+    }
+
+    @Test
     fun assignsDistinctIdsToBlankIdsAndRejectsDuplicateExplicitIds() {
         val lesson = """{"subject":"Math","start":"09:00","end":"10:00"}"""
         val explicit = lesson.replace("{", """{"id":"duplicate",""")
@@ -74,6 +116,7 @@ class ScheduleImportTest {
         assertEquals("Физика", lesson.subject)
         assertEquals(lesson.subject, lesson.short)
         assertTrue(profile.lessonsFor(2).isEmpty())
+        assertTrue(profile.bellSlots.isEmpty())
     }
 
     private fun currentWithLessons(lessons: String) =

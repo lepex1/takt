@@ -31,11 +31,26 @@ data class DaySchedule(
     val lessons: List<Lesson> = emptyList()
 )
 
+/** A reusable start and end time for a lesson in the profile. */
+@Serializable
+data class BellSlot(val start: String, val end: String) {
+    val startMin: Int get() = ScheduleFormat.toMinutes(start)
+    val endMin: Int get() = ScheduleFormat.toMinutes(end)
+    val time: String get() = "$start–$end"
+}
+
+sealed interface LessonTransferResult {
+    data class Applied(val profile: Profile) : LessonTransferResult
+    data class Conflict(val lesson: Lesson) : LessonTransferResult
+    data object Unavailable : LessonTransferResult
+}
+
 @Serializable
 data class Profile(
     val id: String = "",
     val name: String = "",
-    val days: List<DaySchedule> = emptyList()
+    val days: List<DaySchedule> = emptyList(),
+    val bellSlots: List<BellSlot> = emptyList()
 ) {
     fun lessonsFor(dayOfWeek: Int): List<Lesson> =
         days.firstOrNull { it.dayOfWeek == dayOfWeek }?.lessons.orEmpty()
@@ -48,6 +63,42 @@ data class Profile(
         return copy(days = updated.sortedBy { it.dayOfWeek })
     }
 
+    /** Copies or moves a lesson without changing this profile. */
+    fun transferLesson(fromDay: Int, lesson: Lesson, toDay: Int, move: Boolean): LessonTransferResult {
+        if (fromDay !in 1..7 || toDay !in 1..7 || fromDay == toDay || lesson.id.isBlank()) {
+            return LessonTransferResult.Unavailable
+        }
+        val source = lessonsFor(fromDay)
+        if (source.singleOrNull { it.id == lesson.id } != lesson) return LessonTransferResult.Unavailable
+        val start = lesson.startMin
+        val end = lesson.endMin
+        if (lesson.subject.isBlank() || start < 0 || end <= start) return LessonTransferResult.Unavailable
+
+        val target = lessonsFor(toDay)
+        ScheduleFormat.overlappingLesson(target, null, start, end)?.let {
+            return LessonTransferResult.Conflict(it)
+        }
+
+        val transferred = if (!move || target.any { it.id == lesson.id }) {
+            lesson.copy(id = UUID.randomUUID().toString())
+        } else {
+            lesson
+        }
+        val updated = withDay(toDay, target + transferred)
+        return LessonTransferResult.Applied(
+            if (move) updated.withDay(fromDay, source.filterNot { it.id == lesson.id }) else updated
+        )
+    }
+
+    /** Restores a deleted lesson only if its ID and time slot are still free. */
+    fun withRestoredLesson(day: Int, lesson: Lesson): Profile? {
+        val lessons = lessonsFor(day)
+        if (lessons.any { it.id == lesson.id } ||
+            ScheduleFormat.overlappingLesson(lessons, null, lesson.startMin, lesson.endMin) != null
+        ) return null
+        return withDay(day, lessons + lesson)
+    }
+
     fun normalized(): Profile {
         val byDay = days.groupBy { it.dayOfWeek }
         val full = (1..7).map { day ->
@@ -56,7 +107,8 @@ data class Profile(
         return copy(
             id = id.ifBlank { UUID.randomUUID().toString() },
             name = name.ifBlank { "Основное" },
-            days = full
+            days = full,
+            bellSlots = bellSlots.sortedBy { it.startMin }
         )
     }
 }

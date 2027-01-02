@@ -1,7 +1,9 @@
 package app.takt
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScheduleFormatTest {
@@ -42,6 +44,20 @@ class ScheduleFormatTest {
 
         assertNull(ScheduleFormat.overlappingLesson(lessons, morning.id, 540, 600))
         assertEquals(noon, ScheduleFormat.overlappingLesson(lessons, morning.id, 540, 721))
+    }
+
+    @Test
+    fun bellSlotsAllowAdjacentTimesButRejectOverlapAndInvalidIntervals() {
+        val first = BellSlot("09:00", "10:00")
+        val second = BellSlot("10:00", "11:00")
+
+        assertTrue(ScheduleFormat.validBellSlots(emptyList()))
+        assertTrue(ScheduleFormat.validBellSlots(listOf(second, first)))
+        assertFalse(ScheduleFormat.validBellSlots(listOf(second.copy(start = "09:59"), first)))
+        assertFalse(ScheduleFormat.validBellSlots(listOf(BellSlot("10:00", "10:00"))))
+        assertFalse(ScheduleFormat.validBellSlots(listOf(BellSlot("23:45", "00:15"))))
+        assertFalse(ScheduleFormat.validBellSlots(listOf(BellSlot("23:45", "24:00"))))
+        assertEquals("09:00–10:00", first.time)
     }
 
     @Test

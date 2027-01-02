@@ -7,9 +7,12 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,11 +100,13 @@ import androidx.compose.ui.res.stringResource
 import app.takt.CardPreviewView
 import app.takt.DayMoment
 import app.takt.Lesson
+import app.takt.LessonTransferResult
 import app.takt.Profile
 import app.takt.R
 import app.takt.ScheduleData
 import app.takt.ScheduleFormat
 import app.takt.ScheduleRepository
+import app.takt.shareActiveProfile
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -110,6 +115,8 @@ private sealed interface ProfilePrompt {
     data object New : ProfilePrompt
     data class Rename(val currentName: String) : ProfilePrompt
 }
+
+private data class LessonTransferRequest(val profileId: String, val fromDay: Int, val lesson: Lesson, val move: Boolean)
 
 @Immutable
 private data class DisplayLesson(
@@ -150,6 +157,8 @@ fun MainScreen() {
     var profileMenuOpen by remember { mutableStateOf(false) }
     var lessonDialogDay by remember { mutableStateOf<Int?>(null) }
     var lessonDialogLesson by remember { mutableStateOf<Lesson?>(null) }
+    var lessonTransfer by remember { mutableStateOf<LessonTransferRequest?>(null) }
+    var bellProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     var profilePrompt by remember { mutableStateOf<ProfilePrompt?>(null) }
     var deleteProfileConfirm by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<ScheduleData?>(null) }
@@ -358,6 +367,21 @@ fun MainScreen() {
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         ) {
                             DropdownMenuItem(
+                                text = { Text("Шаблон звонков") },
+                                onClick = {
+                                    topMenuOpen = false
+                                    bellProfileId = profile.id
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Поделиться профилем") },
+                                onClick = {
+                                    topMenuOpen = false
+                                    runCatching { shareActiveProfile(context, repo) }
+                                        .onFailure { showMessage("Не удалось поделиться профилем") }
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Экспорт JSON") },
                                 leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
                                 onClick = {
@@ -444,6 +468,9 @@ fun MainScreen() {
                         lessonDialogLesson = lesson
                         lessonDialogDay = selectedDay
                     },
+                    onTransfer = { lesson, move ->
+                        lessonTransfer = LessonTransferRequest(profile.id, selectedDay, lesson, move)
+                    },
                     onDelete = delete@{ lesson ->
                         val day = selectedDay
                         if (!persist { repo.deleteLesson(profile.id, day, lesson.id) }) return@delete
@@ -455,7 +482,11 @@ fun MainScreen() {
                                 duration = SnackbarDuration.Short
                             )
                             if (result == SnackbarResult.ActionPerformed) {
-                                persist { repo.upsertLesson(profile.id, day, lesson) }
+                                persist {
+                                    if (!repo.restoreLesson(profile.id, day, lesson)) {
+                                        showMessage("Не удалось восстановить занятие: расписание изменилось")
+                                    }
+                                }
                             }
                         }
                     }
@@ -499,10 +530,57 @@ fun MainScreen() {
         )
     }
 
+    lessonTransfer?.let { request ->
+        LessonTransferDialog(
+            lesson = request.lesson,
+            fromDay = request.fromDay,
+            move = request.move,
+            onDismiss = { lessonTransfer = null },
+            onConfirm = { targetDay ->
+                var message: String? = null
+                val saved = persist {
+                    when (val result = repo.transferLesson(
+                        request.profileId, request.fromDay, request.lesson, targetDay, request.move
+                    )) {
+                        is LessonTransferResult.Applied -> Unit
+                        is LessonTransferResult.Conflict ->
+                            message = "В это время уже есть «${result.lesson.subject}» (${result.lesson.time})."
+                        LessonTransferResult.Unavailable -> message = "Занятие недоступно или у него неверное время."
+                    }
+                }
+                if (saved && message == null) {
+                    lessonTransfer = null
+                    val action = if (request.move) "Занятие перенесено" else "Занятие скопировано"
+                    showMessage("$action. День: ${ScheduleFormat.fullDay(targetDay)}")
+                }
+                message
+            }
+        )
+    }
+
+    data.profiles.firstOrNull { it.id == bellProfileId }?.let { bellProfile ->
+        key(bellProfile.id) {
+            BellScheduleDialog(
+                profileName = bellProfile.name,
+                initialSlots = bellProfile.bellSlots,
+                onDismiss = { bellProfileId = null },
+                onSave = { slots ->
+                    if (persist {
+                        check(repo.saveBellSlots(bellProfile.id, slots))
+                    }) {
+                        bellProfileId = null
+                    }
+                }
+            )
+        }
+    }
+
     lessonDialogDay?.let { day ->
         LessonDialog(
             initial = lessonDialogLesson,
             dayLessons = profile.lessonsFor(day),
+            bellSlots = profile.bellSlots,
+            profileLessons = remember(profile) { profile.days.flatMap { it.lessons } },
             onDismiss = {
                 lessonDialogDay = null
                 lessonDialogLesson = null
@@ -585,12 +663,18 @@ fun MainScreen() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DayChips(profile: Profile, selectedDay: Int, today: Int, onDaySelected: (Int) -> Unit) {
+    val selectedChip = remember { BringIntoViewRequester() }
+    val scroll = rememberScrollState()
+    LaunchedEffect(selectedDay, scroll.maxValue) {
+        if (scroll.maxValue > 0 && scroll.maxValue != Int.MAX_VALUE) selectedChip.bringIntoView()
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -618,6 +702,7 @@ private fun DayChips(profile: Profile, selectedDay: Int, today: Int, onDaySelect
 
             Surface(
                 onClick = { onDaySelected(day) },
+                modifier = if (selected) Modifier.bringIntoViewRequester(selectedChip) else Modifier,
                 shape = if (selected) SelectedChipShape else UnselectedChipShape,
                 color = bg
             ) {
@@ -665,10 +750,19 @@ private fun EditorTab(
     scrollState: ScrollState,
     onDaySelected: (Int) -> Unit,
     onEdit: (Lesson) -> Unit,
+    onTransfer: (Lesson, Boolean) -> Unit,
     onDelete: (Lesson) -> Unit
 ) {
     val isToday = selectedDay == today
     val lessons = profile.lessonsFor(selectedDay)
+    val moment = remember(lessons, isToday, nowMinutes) {
+        if (isToday) ScheduleFormat.dayMoment(lessons, nowMinutes) else DayMoment(-1, -1)
+    }
+    val upcoming = remember(profile, today, nowMinutes, isToday, moment) {
+        if (isToday && moment.currentIndex < 0 && moment.nextIndex < 0) {
+            ScheduleFormat.nextLesson(profile, today, nowMinutes)?.takeIf { it.daysAhead > 0 }
+        } else null
+    }
 
     val (schoolItems, tutorItems) = remember(lessons, isToday, nowMinutes) {
         val numberById = HashMap<String, Int>(lessons.size)
@@ -676,11 +770,6 @@ private fun EditorTab(
 
         val schoolRaw = lessons.filterNot { it.tutor }
         val tutorRaw = lessons.filter { it.tutor }
-        val moment = if (isToday) {
-            ScheduleFormat.dayMoment(lessons, nowMinutes)
-        } else {
-            DayMoment(-1, -1)
-        }
         val current = lessons.getOrNull(moment.currentIndex)
         val breakNextId = if (moment.isBreak) lessons.getOrNull(moment.nextIndex)?.id else null
 
@@ -728,14 +817,8 @@ private fun EditorTab(
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    val subtitle = when {
-                        lessons.isEmpty() -> "Выходной"
-                        tutorItems.isEmpty() -> lessonsCountText(schoolItems.size, "урок", "урока", "уроков")
-                        schoolItems.isEmpty() -> lessonsCountText(tutorItems.size, "репетитор", "репетитора", "репетиторов")
-                        else -> "${lessonsCountText(schoolItems.size, "урок", "урока", "уроков")} · ${lessonsCountText(tutorItems.size, "репетитор", "репетитора", "репетиторов")}"
-                    }
                     Text(
-                        subtitle,
+                        daySummary(schoolItems.size, tutorItems.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -752,7 +835,23 @@ private fun EditorTab(
                 }
             }
 
-            if (isToday && lessons.isNotEmpty()) {
+            if (upcoming != null) {
+                val day = (today - 1 + upcoming.daysAhead) % 7 + 1
+                val dateLabel = when (upcoming.daysAhead) {
+                    1 -> "Завтра, ${ScheduleFormat.fullDay(day).lowercase()}"
+                    7 -> "Через неделю, ${ScheduleFormat.fullDay(day).lowercase()}"
+                    else -> ScheduleFormat.fullDay(day)
+                }
+                val upcomingLessons = profile.lessonsFor(day)
+                val tutors = upcomingLessons.count { it.tutor }
+                NextSchoolDayCard(
+                    day = dateLabel,
+                    lesson = upcoming.lesson,
+                    summary = daySummary(upcomingLessons.size - tutors, tutors),
+                    enabled = day != today,
+                    onOpenDay = { onDaySelected(day) }
+                )
+            } else if (isToday && lessons.isNotEmpty()) {
                 NowHeroCard(
                     lessons = lessons,
                     nowMinutes = nowMinutes,
@@ -761,7 +860,7 @@ private fun EditorTab(
                 )
             }
 
-            if (lessons.isEmpty()) {
+            if (lessons.isEmpty() && upcoming == null) {
                 Surface(
                     shape = HeroCardShape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -799,6 +898,7 @@ private fun EditorTab(
                             item = item,
                             nowMinutes = nowMinutes,
                             onClick = { onEdit(item.lesson) },
+                            onTransfer = { move -> onTransfer(item.lesson, move) },
                             onDelete = { onDelete(item.lesson) }
                         )
                     }
@@ -821,12 +921,38 @@ private fun EditorTab(
                                 item = item,
                                 nowMinutes = nowMinutes,
                                 onClick = { onEdit(item.lesson) },
+                                onTransfer = { move -> onTransfer(item.lesson, move) },
                                 onDelete = { onDelete(item.lesson) }
                             )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NextSchoolDayCard(day: String, lesson: Lesson, summary: String, enabled: Boolean, onOpenDay: () -> Unit) {
+    Surface(
+        onClick = onOpenDay,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
+        shape = HeroCardShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("БЛИЖАЙШИЙ УЧЕБНЫЙ ДЕНЬ", style = MaterialTheme.typography.labelLarge)
+            Text("$day · ${lesson.start}", style = MaterialTheme.typography.titleMedium)
+            Text(lesson.subject, style = MaterialTheme.typography.headlineSmall)
+            val location = when {
+                lesson.tutor -> "Репетитор / доп. занятие"
+                lesson.room.isNotBlank() -> "Кабинет ${lesson.room}"
+                else -> null
+            }
+            location?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            Text(summary, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -902,7 +1028,7 @@ private fun NowHeroCard(
                 eyebrow = "ДЕНЬ ЗАВЕРШЁН",
                 title = "Все занятия прошли",
                 details = "Можно отдохнуть",
-                next = "Завтра — новый день",
+                next = "Ближайших занятий нет",
                 ringValue = "✓",
                 ringUnit = "",
                 progress = 1f
@@ -1026,9 +1152,11 @@ private fun LessonCard(
     item: DisplayLesson,
     nowMinutes: Int,
     onClick: () -> Unit,
+    onTransfer: (Boolean) -> Unit,
     onDelete: () -> Unit
 ) {
     val lesson = item.lesson
+    var menuOpen by remember { mutableStateOf(false) }
     val colors = lessonCardColors(
         isCurrent = item.isCurrent,
         isPast = item.isPast,
@@ -1132,12 +1260,38 @@ private fun LessonCard(
                     }
                 }
 
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Outlined.Delete,
-                        contentDescription = "Удалить",
-                        tint = colors.muted
-                    )
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(
+                            Icons.Rounded.MoreVert,
+                            contentDescription = "Действия: ${lesson.subject}",
+                            tint = colors.muted
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Копировать в другой день") },
+                            onClick = {
+                                menuOpen = false
+                                onTransfer(false)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Перенести в другой день") },
+                            onClick = {
+                                menuOpen = false
+                                onTransfer(true)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Удалить") },
+                            leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            }
+                        )
+                    }
                 }
             }
 
@@ -1299,4 +1453,12 @@ private fun lessonsCountText(n: Int, one: String, few: String, many: String): St
         else -> many
     }
     return "$n $word"
+}
+
+private fun daySummary(lessons: Int, tutors: Int): String {
+    val parts = listOfNotNull(
+        lessons.takeIf { it > 0 }?.let { lessonsCountText(it, "урок", "урока", "уроков") },
+        tutors.takeIf { it > 0 }?.let { lessonsCountText(it, "репетитор", "репетитора", "репетиторов") }
+    )
+    return if (parts.isEmpty()) "Выходной" else parts.joinToString(" · ")
 }

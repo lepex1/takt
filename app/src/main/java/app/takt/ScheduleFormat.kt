@@ -54,6 +54,18 @@ object ScheduleFormat {
 
     fun isValidTime(value: String): Boolean = toMinutes(value) >= 0
 
+    /** Checks positive same-day intervals; consecutive slots may share a boundary. */
+    fun validBellSlots(slots: List<BellSlot>): Boolean {
+        var previousEnd = 0
+        for (slot in slots.sortedBy { it.startMin }) {
+            val start = slot.startMin
+            val end = slot.endMin
+            if (start < previousEnd || end <= start) return false
+            previousEnd = end
+        }
+        return true
+    }
+
     fun nowMinutes(): Int {
         val c = Calendar.getInstance()
         return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)

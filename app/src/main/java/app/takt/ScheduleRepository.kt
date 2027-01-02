@@ -93,6 +93,20 @@ class ScheduleRepository private constructor(context: Context) {
     }
 
     @Synchronized
+    fun saveBellSlots(profileId: String, slots: List<BellSlot>): Boolean {
+        val current = get()
+        val index = current.profiles.indexOfFirst { it.id == profileId }
+        if (index < 0 || !ScheduleFormat.validBellSlots(slots)) return false
+        val profile = current.profiles[index]
+        val sorted = slots.sortedBy { it.startMin }
+        if (profile.bellSlots == sorted) return true
+        val profiles = current.profiles.toMutableList()
+        profiles[index] = profile.copy(bellSlots = sorted)
+        save(current.copy(profiles = profiles))
+        return true
+    }
+
+    @Synchronized
     fun deleteProfile(profileId: String) {
         val current = get()
         if (current.profiles.size <= 1) return
@@ -130,7 +144,38 @@ class ScheduleRepository private constructor(context: Context) {
         save(current.copy(profiles = profiles))
     }
 
+    /** Saves both sides of a transfer together, only if the transfer succeeds. */
+    @Synchronized
+    fun transferLesson(profileId: String, fromDay: Int, lesson: Lesson, toDay: Int, move: Boolean): LessonTransferResult {
+        val current = get()
+        val index = current.profiles.indexOfFirst { it.id == profileId }
+        if (index < 0) return LessonTransferResult.Unavailable
+
+        val result = current.profiles[index].transferLesson(fromDay, lesson, toDay, move)
+        if (result is LessonTransferResult.Applied) {
+            val profiles = current.profiles.toMutableList()
+            profiles[index] = result.profile
+            save(current.copy(profiles = profiles))
+        }
+        return result
+    }
+
+    /** Attempts to undo a deletion without replacing any later changes. */
+    @Synchronized
+    fun restoreLesson(profileId: String, day: Int, lesson: Lesson): Boolean {
+        val current = get()
+        val index = current.profiles.indexOfFirst { it.id == profileId }
+        if (index < 0) return false
+        val restored = current.profiles[index].withRestoredLesson(day, lesson) ?: return false
+        val profiles = current.profiles.toMutableList()
+        profiles[index] = restored
+        save(current.copy(profiles = profiles))
+        return true
+    }
+
     fun exportJson(): String = json.encodeToString(ScheduleData.serializer(), get())
+
+    internal fun exportActiveProfileJson(): String = encodeActiveProfileExport(get(), json)
 
     /** Validates and prepares an import without changing the saved schedule. */
     fun previewImport(text: String): Result<ScheduleData> =
@@ -212,6 +257,11 @@ class ScheduleRepository private constructor(context: Context) {
     }
 }
 
+internal fun encodeActiveProfileExport(data: ScheduleData, json: Json): String {
+    val profile = checkNotNull(data.profiles.firstOrNull { it.id == data.activeProfileId })
+    return json.encodeToString(ScheduleData.serializer(), data.copy(profiles = listOf(profile)))
+}
+
 /** Parses current and legacy backups without reading or changing app storage. */
 internal fun parseScheduleImport(text: String, json: Json): ScheduleData {
     val root = json.parseToJsonElement(text) as JsonObject
@@ -223,7 +273,14 @@ internal fun parseScheduleImport(text: String, json: Json): ScheduleData {
     require(decoded.version == 1)
     requireUniqueIds(decoded.profiles.map { it.id })
     val checkedProfiles = profiles.zip(decoded.profiles) { element, profile ->
-        val days = (element as JsonObject)["days"] as JsonArray
+        val profileObj = element as JsonObject
+        profileObj["bellSlots"]?.let { slots ->
+            require(slots is JsonArray && slots.all { slot ->
+                slot is JsonObject && listOf("start", "end").all { (slot[it] as? JsonPrimitive)?.isString == true }
+            })
+        }
+        require(ScheduleFormat.validBellSlots(profile.bellSlots))
+        val days = profileObj["days"] as JsonArray
         require(profile.days.map { it.dayOfWeek }.distinct().size == days.size)
         profile.copy(days = days.zip(profile.days) { dayElement, day ->
             val obj = dayElement as JsonObject
